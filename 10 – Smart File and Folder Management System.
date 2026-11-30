@@ -1,0 +1,312 @@
+
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+// Binary Search Tree for Files
+struct File {
+    string name;
+    File *left, *right;
+
+    File(string n) {
+        name = n;
+        left = right = NULL;
+    }
+};
+
+File* insertFile(File* root, string name) {
+    if (root == NULL)
+        return new File(name);
+
+    if (name < root->name)
+        root->left = insertFile(root->left, name);
+    else if (name > root->name)
+        root->right = insertFile(root->right, name);
+
+    return root;
+}
+
+bool searchFile(File* root, string name) {
+    if (root == NULL)
+        return false;
+
+    if (root->name == name)
+        return true;
+
+    if (name < root->name)
+        return searchFile(root->left, name);
+
+    return searchFile(root->right, name);
+}
+
+void displayFiles(File* root) {
+    if (root == NULL)
+        return;
+
+    displayFiles(root->left);
+    cout << root->name << " ";
+    displayFiles(root->right);
+}
+
+// Tree for Folders
+struct Folder {
+    string name;
+    vector<Folder*> child;
+    File* files;
+
+    Folder(string n) {
+        name = n;
+        files = NULL;
+    }
+};
+
+Folder* searchFolder(Folder* root, string name) {
+    if (root == NULL)
+        return NULL;
+
+    if (root->name == name)
+        return root;
+
+    for (auto c : root->child) {
+        Folder* result = searchFolder(c, name);
+        if (result != NULL)
+            return result;
+    }
+
+    return NULL;
+}
+
+void createFolder(Folder* root, string parent, string name) {
+    Folder* p = searchFolder(root, parent);
+
+    if (p != NULL) {
+        p->child.push_back(new Folder(name));
+        cout << "Folder created!\n";
+    }
+    else
+        cout << "Parent folder not found!\n";
+}
+
+void deleteFolder(Folder* root, string name) {
+    for (int i = 0; i < root->child.size(); i++) {
+        if (root->child[i]->name == name) {
+            root->child.erase(root->child.begin() + i);
+            cout << "Folder deleted!\n";
+            return;
+        }
+        deleteFolder(root->child[i], name);
+    }
+}
+
+// Tree Traversals
+void preorder(Folder* root) {
+    if (root == NULL) return;
+
+    cout << root->name << " ";
+    for (auto c : root->child)
+        preorder(c);
+}
+
+void inorder(Folder* root) {
+    if (root == NULL) return;
+
+    if (!root->child.empty())
+        inorder(root->child[0]);
+
+    cout << root->name << " ";
+
+    for (int i = 1; i < root->child.size(); i++)
+        inorder(root->child[i]);
+}
+
+void postorder(Folder* root) {
+    if (root == NULL) return;
+
+    for (auto c : root->child)
+        postorder(c);
+
+    cout << root->name << " ";
+}
+
+void levelOrder(Folder* root) {
+    if (root == NULL) return;
+
+    queue<Folder*> q;
+    q.push(root);
+
+    while (!q.empty()) {
+        Folder* temp = q.front();
+        q.pop();
+
+        cout << temp->name << " ";
+
+        for (auto c : temp->child)
+            q.push(c);
+    }
+}
+
+// Binary Heap for Priority Tasks
+priority_queue<int> tasks;
+
+// Main Function
+int main() {
+    Folder* root = new Folder("Root");
+
+    int ch, priority;
+    string name, parent;
+
+    do {
+        cout << "\n--- FILE AND FOLDER MANAGEMENT ---\n";
+        cout << "1. Create Folder\n";
+        cout << "2. Search Folder\n";
+        cout << "3. Delete Folder\n";
+        cout << "4. Create File\n";
+        cout << "5. Search File\n";
+        cout << "6. Display Files\n";
+        cout << "7. Preorder Traversal\n";
+        cout << "8. Inorder Traversal\n";
+        cout << "9. Postorder Traversal\n";
+        cout << "10. Level Order Traversal\n";
+        cout << "11. Add Priority Task\n";
+        cout << "12. Process Priority Task\n";
+        cout << "0. Exit\n";
+
+        cout << "Enter choice: ";
+        cin >> ch;
+
+        switch (ch) {
+        case 1:
+            cout << "Enter parent folder: ";
+            cin >> parent;
+            cout << "Enter folder name: ";
+            cin >> name;
+            createFolder(root, parent, name);
+            break;
+
+        case 2:
+            cout << "Enter folder name: ";
+            cin >> name;
+
+            if (searchFolder(root, name))
+                cout << "Folder found!\n";
+            else
+                cout << "Folder not found!\n";
+            break;
+
+        case 3:
+            cout << "Enter folder name: ";
+            cin >> name;
+
+            if (name == "Root")
+                cout << "Cannot delete Root!\n";
+            else
+                deleteFolder(root, name);
+            break;
+
+        case 4: {
+            cout << "Enter folder name: ";
+            cin >> parent;
+
+            Folder* f = searchFolder(root, parent);
+
+            if (f != NULL) {
+                cout << "Enter file name: ";
+                cin >> name;
+                f->files = insertFile(f->files, name);
+                cout << "File created!\n";
+            }
+            else
+                cout << "Folder not found!\n";
+            break;
+        }
+
+        case 5: {
+            cout << "Enter folder name: ";
+            cin >> parent;
+
+            Folder* f = searchFolder(root, parent);
+
+            if (f != NULL) {
+                cout << "Enter file name: ";
+                cin >> name;
+
+                if (searchFile(f->files, name))
+                    cout << "File found!\n";
+                else
+                    cout << "File not found!\n";
+            }
+            else
+                cout << "Folder not found!\n";
+            break;
+        }
+
+        case 6: {
+            cout << "Enter folder name: ";
+            cin >> name;
+
+            Folder* f = searchFolder(root, name);
+
+            if (f != NULL) {
+                cout << "Files: ";
+                displayFiles(f->files);
+                cout << endl;
+            }
+            else
+                cout << "Folder not found!\n";
+            break;
+        }
+
+        case 7:
+            cout << "Preorder: ";
+            preorder(root);
+            cout << endl;
+            break;
+
+        case 8:
+            cout << "Inorder: ";
+            inorder(root);
+            cout << endl;
+            break;
+
+        case 9:
+            cout << "Postorder: ";
+            postorder(root);
+            cout << endl;
+            break;
+
+        case 10:
+            cout << "Level Order: ";
+            levelOrder(root);
+            cout << endl;
+            break;
+
+        case 11:
+            cout << "Enter priority: ";
+            cin >> priority;
+            tasks.push(priority);
+            cout << "Task added!\n";
+            break;
+
+        case 12:
+            if (!tasks.empty()) {
+                cout << "Processed priority: "
+                     << tasks.top() << endl;
+                tasks.pop();
+            }
+            else
+                cout << "No tasks available!\n";
+            break;
+
+        case 0:
+            cout << "Program ended!\n";
+            break;
+
+        default:
+            cout << "Invalid choice!\n";
+        }
+
+    } while (ch != 0);
+
+    return 0;
+}

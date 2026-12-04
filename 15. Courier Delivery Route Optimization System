@@ -1,0 +1,174 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+struct Edge {
+    int u, v, w;
+};
+
+vector<vector<pair<int, int>>> adj;
+vector<Edge> edges;
+int parent[100];
+
+void BFS(int start, int n) {
+    vector<bool> visited(n, false);
+    queue<int> q;
+
+    visited[start] = true;
+    q.push(start);
+
+    cout << "\nReachable Delivery Locations: ";
+
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+
+        cout << u << " ";
+
+        for (auto x : adj[u]) {
+            int v = x.first;
+
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+}
+
+void dijkstra(int src, int dest, int n) {
+    vector<int> dist(n, INT_MAX);
+    vector<int> prev(n, -1);
+
+    priority_queue<pair<int, int>,
+        vector<pair<int, int>>,
+        greater<pair<int, int>>> pq;
+
+    dist[src] = 0;
+    pq.push({0, src});
+
+    while (!pq.empty()) {
+        int d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d != dist[u])
+            continue;
+
+        for (auto x : adj[u]) {
+            int v = x.first;
+            int w = x.second;
+
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                prev[v] = u;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    if (dist[dest] == INT_MAX) {
+        cout << "\nNo delivery route available.\n";
+        return;
+    }
+
+    cout << "\nShortest Delivery Distance: "
+         << dist[dest] << endl;
+
+    vector<int> path;
+
+    for (int v = dest; v != -1; v = prev[v])
+        path.push_back(v);
+
+    reverse(path.begin(), path.end());
+
+    cout << "Shortest Delivery Route: ";
+
+    for (int v : path)
+        cout << v << " ";
+
+    cout << endl;
+}
+
+int find(int x) {
+    if (parent[x] == x)
+        return x;
+
+    return parent[x] = find(parent[x]);
+}
+
+void unite(int a, int b) {
+    parent[find(a)] = find(b);
+}
+
+void kruskal(int n) {
+    sort(edges.begin(), edges.end(),
+         [](Edge a, Edge b) {
+             return a.w < b.w;
+         });
+
+    for (int i = 0; i < n; i++)
+        parent[i] = i;
+
+    int cost = 0;
+
+    cout << "\nMinimum Cost Transportation Network:\n";
+
+    for (auto e : edges) {
+        int a = find(e.u);
+        int b = find(e.v);
+
+        if (a != b) {
+            cout << e.u << " - " << e.v
+                 << " : " << e.w << endl;
+
+            cost += e.w;
+            unite(a, b);
+        }
+    }
+
+    cout << "Total Minimum Cost: " << cost << endl;
+}
+
+int main() {
+    int n, m;
+
+    cout << "Enter number of delivery locations: ";
+    cin >> n;
+
+    adj.resize(n);
+
+    cout << "Enter number of delivery routes: ";
+    cin >> m;
+
+    cout << "Enter routes (source destination distance):\n";
+
+    for (int i = 0; i < m; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+
+        edges.push_back({u, v, w});
+    }
+
+    int src, dest;
+
+    cout << "\nEnter warehouse location: ";
+    cin >> src;
+
+    cout << "Enter destination location: ";
+    cin >> dest;
+
+    BFS(src, n);
+
+    dijkstra(src, dest, n);
+
+    kruskal(n);
+
+    return 0;
+}

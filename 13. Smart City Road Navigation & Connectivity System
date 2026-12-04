@@ -1,0 +1,202 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+struct Edge {
+    int u, v, w;
+};
+
+vector<vector<pair<int, int>>> adj;
+vector<Edge> edges;
+int parent[100];
+
+void DFS(int v, vector<bool>& visited) {
+    visited[v] = true;
+    cout << v << " ";
+
+    for (auto x : adj[v]) {
+        if (!visited[x.first])
+            DFS(x.first, visited);
+    }
+}
+
+void BFS(int start, int n) {
+    vector<bool> visited(n, false);
+    queue<int> q;
+
+    visited[start] = true;
+    q.push(start);
+
+    while (!q.empty()) {
+        int v = q.front();
+        q.pop();
+        cout << v << " ";
+
+        for (auto x : adj[v]) {
+            if (!visited[x.first]) {
+                visited[x.first] = true;
+                q.push(x.first);
+            }
+        }
+    }
+}
+
+void dijkstra(int src, int n) {
+    vector<int> dist(n, INT_MAX);
+    priority_queue<pair<int,int>,
+        vector<pair<int,int>>,
+        greater<pair<int,int>>> pq;
+
+    dist[src] = 0;
+    pq.push({0, src});
+
+    while (!pq.empty()) {
+        int d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d != dist[u])
+            continue;
+
+        for (auto x : adj[u]) {
+            int v = x.first;
+            int w = x.second;
+
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    cout << "\nShortest Distances:\n";
+    for (int i = 0; i < n; i++) {
+        if (dist[i] == INT_MAX)
+            cout << i << " : Unreachable\n";
+        else
+            cout << i << " : " << dist[i] << endl;
+    }
+}
+
+int find(int x) {
+    if (parent[x] == x)
+        return x;
+    return parent[x] = find(parent[x]);
+}
+
+void unite(int a, int b) {
+    parent[find(a)] = find(b);
+}
+
+void kruskal(int n) {
+    sort(edges.begin(), edges.end(),
+         [](Edge a, Edge b) {
+             return a.w < b.w;
+         });
+
+    for (int i = 0; i < n; i++)
+        parent[i] = i;
+
+    int cost = 0;
+
+    cout << "\nKruskal Minimum Spanning Tree:\n";
+
+    for (auto e : edges) {
+        int a = find(e.u);
+        int b = find(e.v);
+
+        if (a != b) {
+            cout << e.u << " - " << e.v
+                 << " : " << e.w << endl;
+            cost += e.w;
+            unite(a, b);
+        }
+    }
+
+    cout << "Minimum Cost: " << cost << endl;
+}
+
+void prim(int n) {
+    vector<bool> visited(n, false);
+    priority_queue<pair<int,int>,
+        vector<pair<int,int>>,
+        greater<pair<int,int>>> pq;
+
+    int cost = 0;
+    cout << "\nPrim Minimum Spanning Tree:\n";
+
+    for (int start = 0; start < n; start++) {
+        if (visited[start])
+            continue;
+
+        pq.push({0, start});
+
+        while (!pq.empty()) {
+            int w = pq.top().first;
+            int u = pq.top().second;
+            pq.pop();
+
+            if (visited[u])
+                continue;
+
+            visited[u] = true;
+            cost += w;
+
+            if (w != 0)
+                cout << "Vertex: " << u
+                     << " Weight: " << w << endl;
+
+            for (auto x : adj[u]) {
+                if (!visited[x.first])
+                    pq.push({x.second, x.first});
+            }
+        }
+    }
+
+    cout << "Minimum Cost: " << cost << endl;
+}
+
+int main() {
+    int n, m;
+
+    cout << "Enter number of locations: ";
+    cin >> n;
+
+    adj.resize(n);
+
+    cout << "Enter number of roads: ";
+    cin >> m;
+
+    cout << "Enter road connections (u v weight):\n";
+
+    for (int i = 0; i < m; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+
+        edges.push_back({u, v, w});
+    }
+
+    int src;
+
+    cout << "\nEnter starting location: ";
+    cin >> src;
+
+    cout << "\nDFS Traversal: ";
+    vector<bool> visited(n, false);
+    DFS(src, visited);
+
+    cout << "\n\nBFS Traversal: ";
+    BFS(src, n);
+
+    dijkstra(src, n);
+    prim(n);
+    kruskal(n);
+
+    return 0;
+}
